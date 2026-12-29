@@ -24,11 +24,7 @@ class RecitationMatcher {
     return result.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  MatchResult checkMatch(
-    String spoken,
-    String targetArabic,
-    String targetTransliteration,
-  ) {
+  MatchResult checkMatch(String spoken, String targetArabic) {
     if (spoken.trim().isEmpty) {
       return const MatchResult(
         isMatch: false,
@@ -37,29 +33,13 @@ class RecitationMatcher {
       );
     }
 
-    final arabicResult = _matchArabic(spoken, targetArabic);
-    if (arabicResult.isMatch) return arabicResult;
-
-    final transResult = _matchTransliteration(
-      spoken.toLowerCase(),
-      targetTransliteration.toLowerCase(),
-    );
-    if (transResult.isMatch) return transResult;
-
-    return arabicResult.accuracy >= transResult.accuracy
-        ? arabicResult
-        : transResult;
-  }
-
-  MatchResult _matchArabic(String spoken, String target) {
-    final spokenWords = normalize(spoken)
+    final spokenWords =
+        normalize(spoken).split(' ').where((word) => word.isNotEmpty).toList();
+    final targetWords = normalize(targetArabic)
         .split(' ')
-        .where((w) => w.isNotEmpty)
+        .where((word) => word.isNotEmpty)
         .toList();
-    final targetWords = normalize(target)
-        .split(' ')
-        .where((w) => w.isNotEmpty)
-        .toList();
+
     if (targetWords.isEmpty) {
       return const MatchResult(
         isMatch: false,
@@ -82,56 +62,13 @@ class RecitationMatcher {
     final feedback = isMatch
         ? 'Good word match. Please review the recitation yourself.'
         : accuracy >= 0.4
-        ? 'Some words differ. Try again or review the transcript.'
-        : 'Keep practicing and try again.';
+            ? 'Some words differ. Try again or review the transcript.'
+            : 'Keep practicing and try again.';
+
     return MatchResult(
       isMatch: isMatch,
       accuracy: accuracy,
       feedback: feedback,
-    );
-  }
-
-  MatchResult _matchTransliteration(String spoken, String target) {
-    final spokenClean = spoken.replaceAll(RegExp(r'[^a-z\s]'), ' ').trim();
-    final targetClean = target.replaceAll(RegExp(r'[^a-z\s]'), ' ').trim();
-    final spokenWords = spokenClean
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
-    final targetWords = targetClean
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
-    if (targetWords.isEmpty || spokenWords.isEmpty) {
-      return const MatchResult(isMatch: false, accuracy: 0, feedback: '');
-    }
-
-    final rows = spokenWords.length + 1;
-    final columns = targetWords.length + 1;
-    final scores = List.generate(rows, (_) => List<double>.filled(columns, 0));
-    for (var i = 1; i < rows; i++) {
-      for (var j = 1; j < columns; j++) {
-        final similarity = _similarity(spokenWords[i - 1], targetWords[j - 1]);
-        final matched = similarity >= 0.78
-            ? scores[i - 1][j - 1] + 1
-            : scores[i - 1][j - 1];
-        scores[i][j] = _maxDouble(
-          _maxDouble(scores[i - 1][j], scores[i][j - 1]),
-          matched,
-        );
-      }
-    }
-
-    final denominator = max(spokenWords.length, targetWords.length);
-    final accuracy = (scores.last.last / denominator)
-        .clamp(0.0, 1.0)
-        .toDouble();
-    return MatchResult(
-      isMatch: accuracy >= 0.85,
-      accuracy: accuracy,
-      feedback: accuracy >= 0.85
-          ? 'Good written transliteration match.'
-          : 'Try again.',
     );
   }
 
@@ -151,29 +88,6 @@ class RecitationMatcher {
     }
     return previous[target.length];
   }
-
-  double _similarity(String a, String b) {
-    if (a == b) return 1;
-    if (a.isEmpty || b.isEmpty) return 0;
-    final previous = List<int>.generate(b.length + 1, (index) => index);
-    for (var i = 1; i <= a.length; i++) {
-      final current = List<int>.filled(b.length + 1, 0);
-      current[0] = i;
-      for (var j = 1; j <= b.length; j++) {
-        final substitutionCost = a.codeUnitAt(i - 1) == b.codeUnitAt(j - 1)
-            ? 0
-            : 1;
-        current[j] = min(
-          min(current[j - 1] + 1, previous[j] + 1),
-          previous[j - 1] + substitutionCost,
-        );
-      }
-      previous.setAll(0, current);
-    }
-    return 1 - previous[b.length] / max(a.length, b.length);
-  }
-
-  double _maxDouble(double a, double b) => a > b ? a : b;
 
   int min(int a, int b) => a < b ? a : b;
   int max(int a, int b) => a > b ? a : b;

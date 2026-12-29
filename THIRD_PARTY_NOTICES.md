@@ -1,19 +1,42 @@
 # Third-party notices
 
-## quran-asr-small speech model
+## Qur’anic Arabic text
 
-The app offers the `quran-asr-small` int8 ONNX model for optional local Qur'an-recitation transcription. The 36,081,762-byte model is downloaded only after the user starts setup, from Hugging Face repository `Abdou/quran-asr-small`, revision `89fa27a5f643fe6c565725f7869a7312337d9e3c`. The app verifies the downloaded file's size and SHA-256 `88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0` before accepting it. The matching token vocabulary is bundled from this revision. The model's MIT license is reproduced in `assets/asr/quran-asr-small/LICENSE`.
+The full Arabic reader text in `assets/quran/full_quran.json` and the selected Arabic ayahs in `assets/quran/verses.json` are reproduced verbatim from Tanzil Quran Text (Uthmani), version 1.1. The downloaded text's required notice identifies Copyright (C) 2007-2021 Tanzil Project and Creative Commons Attribution 3.0; the Tanzil site currently displays © 2007–2026. The text must remain unchanged. The full required notice is included in the bundled JSON asset and must be retained when redistributing it. This full-reader bundle is Arabic text only; Rowwad translation permission covers only the selected practice ayahs.
 
-Model card and weights: <https://huggingface.co/Abdou/quran-asr-small>
+- Tanzil source: <https://tanzil.net/download/>
+- Required project link: <https://tanzil.net/>
+- License: <https://tanzil.net/docs/text_license>
+- Uthmani format notes: <https://tanzil.net/docs/uthmani>
 
-Preprint: Abdeladim Fadheli, “Small Conformer-CTC Models for On-Device Quranic Recitation Recognition,” Zenodo, 2026, DOI: <https://doi.org/10.5281/zenodo.23761691>.
+## English translation and footnotes
 
-The model card reports 4.49% WER and 2.17% CER on the Quran-Lab 600-clip benchmark; these are publisher-reported metrics and are marked self-reported/unverified by Hugging Face. Model performance is not guaranteed for an individual reciter/device and is not a Tajweed or authentication system.
+The selected English meanings and footnotes use **English Translation - Rowwad Translation Center**, distributed through QuranEnc.com, key `english_rwwad`, version 1.0.22. The translation data and footnotes are included unchanged and remain free to every app user. They must not be placed behind a subscription or in-app purchase.
 
-## sherpa-onnx Flutter package
+- Translation source: <https://quranenc.com/en/home>
+- Republication terms: <https://quranenc.com/en/home/api/>
 
-The app uses the `sherpa_onnx` Flutter package for native on-device inference. The package is licensed under Apache License 2.0; see <https://pub.dev/packages/sherpa_onnx/license> and <https://github.com/k2-fsa/sherpa-onnx>.
+Written worldwide permission for the selected ayahs was received from the publisher, IslamHouse.com Team (`admin@islamhouse.com`), on 2026-12-13. The required adjacent attribution is **“Source: QuranEnc.com”**, the translation title, and its version number. Use version 1.0.22 and update the bundled translation and footnotes from QuranEnc with each app release. Report any errors to the publisher. The publisher states that no fee or separate license is required; the email is publisher permission, not a legal opinion on the laws of any country. Do not add notes to the translation without following the source’s notification terms, and do not display it with inappropriate advertising.
 
-## Qur'an and translation text
+## Optional speech-recognition model
 
-`assets/quran/verses.json` and `assets/quran/surah_names.json` were present in the uploaded project archive. That archive did not include reliable source or licensing metadata for the bundled Arabic text, transliteration, translations, or surah names. They are preserved as supplied, but their provenance and publication terms must be verified before public distribution. At least three entries are known to contain only a partial ayah; the app labels those entries as excerpts rather than complete ayahs. A reference spot check used the Quran Foundation Content API (for example, <https://api.quran.com/api/v4/verses/by_key/2%3A255?fields=text_uthmani>); this does not constitute a complete text or license audit.
+The optional `quran-asr-small` int8 ONNX model is provided by `Abdou` from Hugging Face repository `Abdou/quran-asr-small`, pinned to revision `89fa27a5f643fe6c565725f7869a7312337d9e3c`. It is downloaded only after the user starts setup. The app verifies the 36,081,762-byte file and SHA-256 `88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0` before use. The model’s MIT license is included in `assets/asr/quran-asr-small/LICENSE`. The token vocabulary is bundled from the same repository revision.
+
+- Model card and weights: <https://huggingface.co/Abdou/quran-asr-small>
+- Referenced preprint: Abdeladim Fadheli, “Small Conformer-CTC Models for On-Device Quranic Recitation Recognition,” Zenodo (2026), <https://doi.org/10.5281/zenodo.23761691>
+
+The model card reports word and character error rates on a Qur’anic-recitation benchmark. These are publisher-reported results, marked self-reported/unverified by Hugging Face. Individual results vary. This model is not a Tajweed evaluator or authentication system.
+
+## Flutter packages
+
+The app uses the `sherpa_onnx` Flutter package and its bundled platform libraries for local inference. The package identifies its license as Apache License 2.0. Other Flutter packages are declared in `pubspec.yaml` and resolved in `pubspec.lock`. Review the license registry available from the app’s **Sources & privacy → View third-party licenses** page and the `NOTICES.Z` asset generated by Flutter for the resolved dependencies. Include the notices required by those dependency licenses in any client distribution.
+
+## Fonts
+
+The app bundles static normal-style weights of Lato (regular and bold) and Crimson Pro (light, regular, semibold, and bold). These files match the Google Fonts 6.3.3 package's expected SHA-256 values and are loaded from app assets. Runtime font fetching remains disabled. The full SIL Open Font License 1.1 texts are bundled at `assets/fonts/OFL-Lato.txt` and `assets/fonts/OFL-CrimsonPro.txt`, and are registered with Flutter's in-app license registry.
+
+- Lato specimen and license: <https://fonts.google.com/specimen/Lato>
+- Lato source files: <https://github.com/google/fonts/tree/main/ofl/lato>
+- Crimson Pro specimen and license: <https://fonts.google.com/specimen/Crimson+Pro>
+- Crimson Pro source files: <https://github.com/google/fonts/tree/main/ofl/crimsonpro>
+- SIL Open Font License: <https://openfontlicense.org/>

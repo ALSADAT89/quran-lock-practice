@@ -1,0 +1,51 @@
+{
+  "arabic": {
+    "publisher": "Tanzil Project",
+    "work": "Tanzil Quran Text (Uthmani)",
+    "text_version": "1.1",
+    "copyright": "Copyright (C) 2007-2026 Tanzil Project",
+    "license": "Creative Commons Attribution 3.0",
+    "source_url": "https://tanzil.net/download/",
+    "license_url": "https://tanzil.net/docs/text_license",
+    "change_policy": "Text is copied verbatim and must not be changed.",
+    "required_link": "https://tanzil.net/"
+  },
+  "english_translation": {
+    "publisher": "Rowwad Translation Center",
+    "cooperation": [
+      "Rabwah Dawah Association",
+      "Islamic Content Service Association in Languages",
+      "IslamHouse.com"
+    ],
+    "title": "English Translation - Rowwad Translation Center",
+    "source": "QuranEnc.com",
+    "translation_key": "english_rwwad",
+    "version": "1.0.22",
+    "source_url": "https://quranenc.com/en/home",
+    "terms_url": "https://quranenc.com/en/home/api/",
+    "republication_conditions": [
+      "Do not modify, add to, or delete the translation content.",
+      "Refer clearly to the publisher and QuranEnc.com.",
+      "Include the translation version number.",
+      "Keep the translation's footnote information with the content.",
+      "Notify QuranEnc.com about any notes made on a translation.",
+      "Update to the latest version issued by QuranEnc.com.",
+      "Do not display inappropriate advertisements with the translation."
+    ],
+    "written_permission": {
+      "status": "granted",
+      "received_date": "2026-12-13",
+      "sender": "admin@islamhouse.com",
+      "subject": "Re: Request for written commercial-use permission — Rowwad English translation in Quran Lock",
+      "scope": "Worldwide use of the Rowwad English translation and footnotes for the selected ayahs in Quran Lock.",
+      "conditions": [
+        "Keep the translation and footnotes free to every user; do not place them behind a subscription or in-app purchase.",
+        "Reproduce the translation and footnotes unchanged.",
+        "Show Source: QuranEnc.com with the translation title and version number next to the content.",
+        "Use version 1.0.22 and update the bundled text from QuranEnc with each app release.",
+        "Report any errors to the publisher."
+      ],
+      "publisher_note": "The publisher states there is no fee or separate license and that this permission is not a legal opinion on the laws of any country."
+    }
+  }
+}

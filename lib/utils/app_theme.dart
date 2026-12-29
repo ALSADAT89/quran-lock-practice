@@ -1,3 +1,5 @@
+// Keep compatibility with Flutter versions before the material_ui package.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Shared visual tokens for the Quran Lock recitation-practice app.
@@ -68,10 +70,10 @@ class AppTheme {
   }
 
   static TextStyle arabicFallback({double fontSize = 34}) => TextStyle(
-    fontFamilyFallback: const ['Noto Naskh Arabic', 'Noto Sans Arabic'],
-    fontSize: fontSize,
-    height: 1.9,
-    color: textPrimary,
-    fontWeight: FontWeight.w500,
-  );
+        fontFamilyFallback: const ['Noto Naskh Arabic', 'Noto Sans Arabic'],
+        fontSize: fontSize,
+        height: 1.9,
+        color: textPrimary,
+        fontWeight: FontWeight.w500,
+      );
 }

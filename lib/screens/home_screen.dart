@@ -1,3 +1,5 @@
+// Keep compatibility with Flutter versions before the material_ui package.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -6,8 +8,10 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/settings_service.dart';
 import '../utils/app_theme.dart';
 import '../widgets/geometric_pattern.dart';
+import '../widgets/source_privacy_sheet.dart';
 import '../widgets/stars_background.dart';
 import 'practice_screen.dart';
+import 'quran_reader_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -56,6 +60,20 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) await _loadStats();
   }
 
+  Future<void> _openReader() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const QuranReaderScreen()),
+    );
+  }
+
+  Future<void> _openSourcePrivacy() async {
+    await showSourcePrivacySheet(
+      context,
+      onPracticeStatsReset: _loadStats,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -79,9 +97,22 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 24),
                       _buildStatsRow(),
                       const SizedBox(height: 24),
+                      _buildReaderButton(),
+                      const SizedBox(height: 14),
                       _buildPracticeButton(),
                       const SizedBox(height: 24),
                       _buildInfoCards(),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: _openSourcePrivacy,
+                          icon: const Icon(Icons.info_outline_rounded),
+                          label: const Text('Sources & privacy'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppTheme.goldAccent,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 40),
                     ],
                   ),
@@ -139,6 +170,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   textDirection: TextDirection.rtl,
                 ),
               ],
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Sources and privacy',
+              onPressed: _openSourcePrivacy,
+              icon: const Icon(
+                Icons.info_outline_rounded,
+                color: AppTheme.textSecondary,
+              ),
             ),
           ],
         ).animate().fadeIn(delay: 100.ms).slideX(begin: -0.2),
@@ -199,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Read an excerpt, recite aloud with optional on-device transcription, or check typed Arabic/transliteration. This app does not replace or unlock your Android lock screen.',
+                  'Practice complete selected ayahs with optional on-device voice transcription or approximate Arabic text matching. This app does not replace or unlock your Android lock screen.',
                   style: GoogleFonts.lato(
                     fontSize: 13,
                     color: AppTheme.textSecondary,
@@ -321,27 +361,51 @@ class _HomeScreenState extends State<HomeScreen> {
     ).animate().fadeIn(delay: 550.ms);
   }
 
+  Widget _buildReaderButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: _openReader,
+        icon: const Icon(Icons.menu_book_rounded),
+        label: const Padding(
+          padding: EdgeInsets.symmetric(vertical: 13),
+          child: Text('Read the full Qur’an offline'),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppTheme.goldLight,
+          side: BorderSide(color: AppTheme.goldAccent.withValues(alpha: 0.55)),
+          textStyle: GoogleFonts.crimsonPro(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+          ),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      ),
+    ).animate().fadeIn(delay: 500.ms);
+  }
+
   Widget _buildInfoCards() {
     final cards = [
       (
         '📖',
-        'Bundled verse excerpts',
-        'Selected Arabic passages, transliterations and English translations are included for offline reading. This is not a complete Qur’an text; the set is not fully verified, and known partial ayah excerpts are labeled in the practice screen.',
+        '30 selected complete ayahs',
+        'Arabic text, English meanings, and translation footnotes are bundled for offline practice. This is a small selection, not a complete Qur’an edition.',
       ),
       (
         '↻',
-        'Choose another excerpt',
-        'Move at your own pace and load another verse whenever you want.',
+        'Choose another ayah',
+        'Move at your own pace and load another selected ayah whenever you want.',
       ),
       (
         '✦',
-        'Helpful hints',
-        'Tap "Transliteration" or "Translation" hints if you need help.',
+        'English meaning and notes',
+        'Reveal the published English translation and its accompanying footnotes. Source and version details are available under Sources & privacy.',
       ),
       (
         'ⓘ',
-        'Voice and security limits',
-        'The optional model downloads once (~36 MB); after setup, speech runs locally and recordings are deleted. Word matching is approximate and does not assess Tajweed or unlock Android.',
+        'Voice and practice limits',
+        'Voice practice is an optional one-time purchase and needs a separate ~36 MB model download. After setup, speech runs locally and recordings are deleted. Matching does not assess Tajweed or unlock Android.',
       ),
     ];
 
@@ -362,49 +426,48 @@ class _HomeScreenState extends State<HomeScreen> {
           final card = entry.value;
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child:
-                Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppTheme.textMuted.withValues(alpha: 0.12),
-                        ),
-                        color: AppTheme.navyDeep.withValues(alpha: 0.4),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(card.$1, style: const TextStyle(fontSize: 24)),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  card.$2,
-                                  style: GoogleFonts.lato(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.textPrimary,
-                                  ),
-                                ),
-                                Text(
-                                  card.$3,
-                                  style: GoogleFonts.lato(
-                                    fontSize: 12,
-                                    color: AppTheme.textMuted,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppTheme.textMuted.withValues(alpha: 0.12),
+                ),
+                color: AppTheme.navyDeep.withValues(alpha: 0.4),
+              ),
+              child: Row(
+                children: [
+                  Text(card.$1, style: const TextStyle(fontSize: 24)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          card.$2,
+                          style: GoogleFonts.lato(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
                           ),
-                        ],
-                      ),
-                    )
-                    .animate()
-                    .fadeIn(delay: Duration(milliseconds: 650 + i * 80))
-                    .slideX(begin: 0.1),
+                        ),
+                        Text(
+                          card.$3,
+                          style: GoogleFonts.lato(
+                            fontSize: 12,
+                            color: AppTheme.textMuted,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+                .animate()
+                .fadeIn(delay: Duration(milliseconds: 650 + i * 80))
+                .slideX(begin: 0.1),
           );
         }),
       ],

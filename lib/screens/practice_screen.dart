@@ -1,17 +1,21 @@
 import 'dart:async';
 
+// Keep compatibility with Flutter versions before the material_ui package.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/verse.dart';
 import '../services/quran_service.dart';
+import '../services/purchase_service.dart';
 import '../services/recitation_matcher.dart';
 import '../services/settings_service.dart';
 import '../services/speech_service.dart';
 import '../utils/app_theme.dart';
 import '../widgets/arabic_text.dart';
 import '../widgets/mic_button.dart';
+import '../widgets/source_privacy_sheet.dart';
 import '../widgets/stars_background.dart';
 import '../widgets/geometric_pattern.dart';
 
@@ -25,13 +29,13 @@ class PracticeScreen extends StatefulWidget {
 class _PracticeScreenState extends State<PracticeScreen>
     with TickerProviderStateMixin {
   final QuranService _quranService = QuranService();
+  final PurchaseService _purchaseService = PurchaseService();
   final RecitationMatcher _matcher = RecitationMatcher();
   final SpeechService _speechService = SpeechService();
 
   Verse? _currentVerse;
   MicState _micState = MicState.idle;
   String _feedbackText = '';
-  bool _showTransliteration = false;
   bool _showTranslation = false;
   bool _isMatched = false;
   bool _voiceModelReady = false;
@@ -48,6 +52,8 @@ class _PracticeScreenState extends State<PracticeScreen>
       duration: const Duration(milliseconds: 600),
     );
 
+    _purchaseService.addListener(_onPurchaseChanged);
+    unawaited(_purchaseService.initialize());
     _speechService.addListener(_onSpeechChanged);
     unawaited(_speechService.refreshModelAvailability());
     _loadVerse();
@@ -78,6 +84,14 @@ class _PracticeScreenState extends State<PracticeScreen>
     });
   }
 
+  void _onPurchaseChanged() {
+    if (!mounted) return;
+    if (!_purchaseService.hasVoiceAccess && _speechService.isListening) {
+      unawaited(_speechService.cancel());
+    }
+    setState(() {});
+  }
+
   Future<void> _loadVerse() async {
     if (_speechService.isListening) await _speechService.cancel();
     if (!_quranService.isLoaded) {
@@ -87,7 +101,6 @@ class _PracticeScreenState extends State<PracticeScreen>
     setState(() {
       _currentVerse = _quranService.getRandomVerse(excluding: _currentVerse);
       _feedbackText = '';
-      _showTransliteration = false;
       _showTranslation = false;
       _micState = MicState.idle;
       _isMatched = false;
@@ -125,8 +138,9 @@ class _PracticeScreenState extends State<PracticeScreen>
           textDirection: TextDirection.rtl,
           style: GoogleFonts.lato(color: AppTheme.textPrimary, fontSize: 18),
           decoration: const InputDecoration(
-            hintText: 'Type Arabic or transliteration',
-            helperText: 'Checked on this phone against the verse shown.',
+            hintText: 'Type the Arabic you remember',
+            helperText:
+                'Checked on this phone against the complete ayah. Matching is approximate.',
           ),
         ),
         actions: [
@@ -148,11 +162,7 @@ class _PracticeScreenState extends State<PracticeScreen>
   }
 
   Future<void> _checkAnswer(String enteredText, Verse verse) async {
-    final result = _matcher.checkMatch(
-      enteredText,
-      verse.arabic,
-      verse.transliteration,
-    );
+    final result = _matcher.checkMatch(enteredText, verse.arabic);
     await SettingsService.instance.recordRecitationAttempt(
       matched: result.isMatch,
     );
@@ -170,11 +180,17 @@ class _PracticeScreenState extends State<PracticeScreen>
   }
 
   Future<void> _setupVoiceModel() async {
+    if (!_purchaseService.hasVoiceAccess) return;
     await _speechService.downloadModel();
   }
 
   Future<void> _onMicPressDown() async {
-    if (!_voiceModelReady || _speechService.isBusy || _isMatched) return;
+    if (!_purchaseService.hasVoiceAccess ||
+        !_voiceModelReady ||
+        _speechService.isBusy ||
+        _isMatched) {
+      return;
+    }
     _pressHeld = true;
     setState(() {
       _recognizedTranscript = '';
@@ -195,7 +211,11 @@ class _PracticeScreenState extends State<PracticeScreen>
 
   Future<void> _finishVoiceAttempt() async {
     final verse = _currentVerse;
-    if (verse == null || !_speechService.isListening) return;
+    if (!_purchaseService.hasVoiceAccess ||
+        verse == null ||
+        !_speechService.isListening) {
+      return;
+    }
     final transcript = await _speechService.stopListening();
     if (!mounted) return;
     if (transcript == null || transcript.isEmpty) {
@@ -223,6 +243,7 @@ class _PracticeScreenState extends State<PracticeScreen>
 
   @override
   void dispose() {
+    _purchaseService.removeListener(_onPurchaseChanged);
     _speechService.removeListener(_onSpeechChanged);
     if (_speechService.isListening) unawaited(_speechService.cancel());
     _verseAnimController.dispose();
@@ -303,6 +324,14 @@ class _PracticeScreenState extends State<PracticeScreen>
                 ),
               ),
               const Spacer(),
+              IconButton(
+                tooltip: 'Sources and privacy',
+                onPressed: () => showSourcePrivacySheet(context),
+                icon: const Icon(
+                  Icons.info_outline_rounded,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
               Text(
                 'VERSE PRACTICE',
                 style: GoogleFonts.lato(
@@ -341,18 +370,18 @@ class _PracticeScreenState extends State<PracticeScreen>
 
           // Bismillah header
           ShaderMask(
-                shaderCallback: (bounds) =>
-                    AppTheme.goldGradient.createShader(bounds),
-                child: Text(
-                  '﷽',
-                  style: TextStyle(
-                    fontSize: 42,
-                    color: Colors.white,
-                    height: 1.4,
-                  ),
-                  textDirection: TextDirection.rtl,
-                ),
-              )
+            shaderCallback: (bounds) =>
+                AppTheme.goldGradient.createShader(bounds),
+            child: Text(
+              '﷽',
+              style: TextStyle(
+                fontSize: 42,
+                color: Colors.white,
+                height: 1.4,
+              ),
+              textDirection: TextDirection.rtl,
+            ),
+          )
               .animate()
               .fadeIn(delay: 500.ms)
               .scale(begin: const Offset(0.8, 0.8)),
@@ -426,22 +455,7 @@ class _PracticeScreenState extends State<PracticeScreen>
                 const GoldDivider(),
                 const SizedBox(height: 20),
 
-                // Transliteration toggle
-                if (_showTransliteration) ...[
-                  Text(
-                    _currentVerse!.transliteration,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.lato(
-                      fontSize: 16,
-                      color: AppTheme.goldLight,
-                      height: 1.6,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ).animate().fadeIn(),
-                  const SizedBox(height: 12),
-                ],
-
-                // Translation toggle
+                // English meaning and source footnotes
                 if (_showTranslation) ...[
                   Text(
                     _currentVerse!.translation,
@@ -452,28 +466,36 @@ class _PracticeScreenState extends State<PracticeScreen>
                       height: 1.7,
                     ),
                   ).animate().fadeIn(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Source: ${_quranService.translationSource} · '
+                    '${_quranService.translationTitle} · '
+                    'v${_quranService.translationVersion}',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.lato(
+                      fontSize: 10,
+                      color: AppTheme.textMuted,
+                    ),
+                  ),
+                  if (_currentVerse!.footnotes.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Footnotes: ${_currentVerse!.footnotes}',
+                      textAlign: TextAlign.start,
+                      style: GoogleFonts.lato(
+                        fontSize: 12,
+                        color: AppTheme.textMuted,
+                        height: 1.5,
+                      ),
+                    ).animate().fadeIn(),
+                  ],
                   const SizedBox(height: 12),
                 ],
-
-                // Hint buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _buildHintButton(
-                      label: 'Transliteration',
-                      isActive: _showTransliteration,
-                      onTap: () => setState(
-                        () => _showTransliteration = !_showTransliteration,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _buildHintButton(
-                      label: 'Translation',
-                      isActive: _showTranslation,
-                      onTap: () =>
-                          setState(() => _showTranslation = !_showTranslation),
-                    ),
-                  ],
+                _buildHintButton(
+                  label: 'English meaning and notes',
+                  isActive: _showTranslation,
+                  onTap: () =>
+                      setState(() => _showTranslation = !_showTranslation),
                 ),
               ],
             ),
@@ -484,7 +506,7 @@ class _PracticeScreenState extends State<PracticeScreen>
   }
 
   Widget _buildVerseTag() {
-    final surahName = _quranService.getSurahName(_currentVerse!.surah);
+    final surahLabel = _quranService.getSurahLabel(_currentVerse!.surah);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
@@ -498,7 +520,7 @@ class _PracticeScreenState extends State<PracticeScreen>
           Text('◆', style: TextStyle(color: AppTheme.goldAccent, fontSize: 8)),
           const SizedBox(width: 8),
           Text(
-            '$surahName  •  ${_currentVerse!.isExcerpt ? 'Excerpt from ' : ''}Ayah ${_currentVerse!.ayah}',
+            '$surahLabel  •  Ayah ${_currentVerse!.ayah}',
             style: GoogleFonts.lato(
               fontSize: 12,
               color: AppTheme.goldAccent,
@@ -517,30 +539,18 @@ class _PracticeScreenState extends State<PracticeScreen>
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isActive
-                ? AppTheme.goldAccent.withValues(alpha: 0.6)
-                : AppTheme.textMuted.withValues(alpha: 0.3),
-          ),
-          color: isActive
-              ? AppTheme.goldAccent.withValues(alpha: 0.1)
-              : Colors.transparent,
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.lato(
-            fontSize: 11,
-            color: isActive ? AppTheme.goldAccent : AppTheme.textMuted,
-            letterSpacing: 0.5,
-          ),
-        ),
+    return TextButton.icon(
+      onPressed: onTap,
+      icon: Icon(
+        isActive ? Icons.visibility_off_rounded : Icons.translate_rounded,
+        size: 18,
+      ),
+      label: Text(label),
+      style: TextButton.styleFrom(
+        foregroundColor: isActive ? AppTheme.goldAccent : AppTheme.textMuted,
+        textStyle: GoogleFonts.lato(fontSize: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -550,7 +560,12 @@ class _PracticeScreenState extends State<PracticeScreen>
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: Column(
         children: [
-          if (_voiceModelReady) _buildVoicePanel() else _buildModelSetupPanel(),
+          if (!_purchaseService.hasVoiceAccess)
+            _buildVoiceLockedPanel()
+          else if (_voiceModelReady)
+            _buildVoicePanel()
+          else
+            _buildModelSetupPanel(),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: _feedbackText.isNotEmpty
@@ -564,8 +579,8 @@ class _PracticeScreenState extends State<PracticeScreen>
                         color: _micState == MicState.success
                             ? AppTheme.successGreen
                             : _micState == MicState.failure
-                            ? Colors.redAccent.shade100
-                            : AppTheme.textSecondary,
+                                ? Colors.redAccent.shade100
+                                : AppTheme.textSecondary,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -611,6 +626,131 @@ class _PracticeScreenState extends State<PracticeScreen>
               label: const Text('Done'),
               style: TextButton.styleFrom(
                 foregroundColor: AppTheme.emeraldAccent,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVoiceLockedPanel() {
+    final purchase = _purchaseService;
+    final price = purchase.localizedPrice;
+    final status = purchase.message ??
+        (purchase.isLoadingStore
+            ? 'Checking Google Play availability…'
+            : !purchase.endpointConfigured
+                ? 'Secure purchase verification is not configured in this build.'
+                : purchase.storeError);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.navyDeep.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.goldAccent.withValues(alpha: 0.24)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.mic_rounded,
+                color: AppTheme.goldAccent,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Optional voice practice',
+                  style: GoogleFonts.lato(
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'Voice practice uses a one-time purchase. The 30 selected ayahs, '
+            'English translation and footnotes, and typed practice remain free '
+            'and work offline. After purchase, download the optional ~36 MB '
+            'model; speech is processed on this phone.',
+            style: GoogleFonts.lato(
+              fontSize: 12,
+              color: AppTheme.textMuted,
+              height: 1.45,
+            ),
+          ),
+          if (price != null) ...[
+            const SizedBox(height: 9),
+            Text(
+              'One-time price: $price',
+              style: GoogleFonts.lato(
+                fontSize: 13,
+                color: AppTheme.goldLight,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+          if (status != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              status,
+              textAlign: TextAlign.start,
+              style: GoogleFonts.lato(
+                fontSize: 11,
+                color: purchase.messageIsError || purchase.storeError != null
+                    ? Colors.redAccent.shade100
+                    : AppTheme.textSecondary,
+                height: 1.35,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: purchase.canPurchase ? purchase.buyVoiceUnlock : null,
+              icon: const Icon(Icons.lock_open_rounded),
+              label: Text(
+                purchase.isPurchasing
+                    ? 'Waiting for Google Play…'
+                    : purchase.canPurchase
+                        ? 'Unlock voice practice${price == null ? '' : ' · $price'}'
+                        : 'Purchase unavailable',
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.goldAccent,
+                foregroundColor: AppTheme.deepNight,
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.center,
+            child: TextButton.icon(
+              onPressed: purchase.canRestore ? purchase.restorePurchases : null,
+              icon: const Icon(Icons.restore_rounded, size: 17),
+              label: const Text('Restore previous purchase'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.goldAccent,
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ),
+          if (!purchase.isLoadingStore)
+            Align(
+              alignment: Alignment.center,
+              child: TextButton(
+                onPressed: purchase.refresh,
+                child: const Text('Retry purchase setup'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.textMuted,
+                  visualDensity: VisualDensity.compact,
+                ),
               ),
             ),
         ],
@@ -744,10 +884,10 @@ class _PracticeScreenState extends State<PracticeScreen>
             requestingPermission
                 ? 'Requesting microphone access…'
                 : processing
-                ? 'Transcribing locally…'
-                : _speechService.isListening
-                ? 'Recite now, then release to check'
-                : 'Press and hold while reciting',
+                    ? 'Transcribing locally…'
+                    : _speechService.isListening
+                        ? 'Recite now, then release to check'
+                        : 'Press and hold while reciting',
             style: GoogleFonts.lato(fontSize: 12, color: AppTheme.goldLight),
           ),
           if (processing) ...[
@@ -787,9 +927,8 @@ class _PracticeScreenState extends State<PracticeScreen>
             ),
           ),
           TextButton.icon(
-            onPressed: _speechService.isBusy
-                ? null
-                : _speechService.removeModel,
+            onPressed:
+                _speechService.isBusy ? null : _speechService.removeModel,
             icon: const Icon(Icons.delete_outline_rounded, size: 16),
             label: const Text('Remove the 36 MB model'),
             style: TextButton.styleFrom(

@@ -1,5 +1,6 @@
+// Keep compatibility with Flutter versions before the material_ui package.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 
 import '../utils/app_theme.dart';
 
@@ -80,12 +81,10 @@ class _MicButtonState extends State<MicButton>
         animation: _pulseController,
         builder: (context, child) {
           final isListening = widget.state == MicState.listening;
-          final pulseScale = isListening
-              ? 1.0 + (_pulseController.value * 0.12)
-              : 1.0;
-          final pulseOpacity = isListening
-              ? 0.3 + (_pulseController.value * 0.4)
-              : 0.0;
+          final pulseScale =
+              isListening ? 1.0 + (_pulseController.value * 0.12) : 1.0;
+          final pulseOpacity =
+              isListening ? 0.3 + (_pulseController.value * 0.4) : 0.0;
 
           return Stack(
             alignment: Alignment.center,

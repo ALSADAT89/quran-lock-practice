@@ -1,0 +1,8 @@
+# Copy this file to android/key.properties (the real file is git-ignored).
+# Create and protect your upload keystore separately; do not commit or email it.
+# storeFile is resolved relative to android/app; this example points to
+# android/upload-keystore.jks. Passwords below are placeholders, never reuse them.
+storeFile=../upload-keystore.jks
+storePassword=REPLACE_WITH_SECURE_STORE_PASSWORD
+keyAlias=quran-lock-upload
+keyPassword=REPLACE_WITH_SECURE_KEY_PASSWORD

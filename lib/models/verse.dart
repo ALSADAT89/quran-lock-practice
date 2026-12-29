@@ -3,18 +3,16 @@ class Verse {
   final int surah;
   final int ayah;
   final String arabic;
-  final String transliteration;
   final String translation;
-  final bool isExcerpt;
+  final String footnotes;
 
   const Verse({
     required this.id,
     required this.surah,
     required this.ayah,
     required this.arabic,
-    required this.transliteration,
     required this.translation,
-    this.isExcerpt = false,
+    this.footnotes = '',
   });
 
   factory Verse.fromJson(Map<String, dynamic> json) {
@@ -23,9 +21,8 @@ class Verse {
       surah: json['surah'] as int,
       ayah: json['ayah'] as int,
       arabic: json['arabic'] as String,
-      transliteration: json['transliteration'] as String,
       translation: json['translation'] as String,
-      isExcerpt: json['isExcerpt'] as bool? ?? false,
+      footnotes: json['footnotes'] as String? ?? '',
     );
   }
 }

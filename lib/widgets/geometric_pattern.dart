@@ -1,5 +1,7 @@
 import 'dart:math';
 
+// Keep compatibility with Flutter versions before the material_ui package.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../utils/app_theme.dart';

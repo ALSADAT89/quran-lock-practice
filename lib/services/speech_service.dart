@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -79,6 +78,21 @@ class SpeechService extends ChangeNotifier {
       _modelInstalled = false;
     }
     notifyListeners();
+  }
+
+  Future<void> cleanupStaleRecordings() async {
+    try {
+      final tempDirectory = await getTemporaryDirectory();
+      await for (final entity in tempDirectory.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = entity.path.split(Platform.pathSeparator).last;
+        if (name.startsWith('quran_recitation_') && name.endsWith('.wav')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {
+      // Temporary files are also managed by the operating system.
+    }
   }
 
   Future<void> downloadModel() async {
@@ -273,13 +287,12 @@ class SpeechService extends ChangeNotifier {
       final text = await Isolate.run(
         () => _transcribeSamples(samples, modelPath, tokensPath),
       );
-      _recognizedText = text
-          .replaceAll('▁', ' ')
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .trim();
+      _recognizedText =
+          text.replaceAll('▁', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
       _state = SpeechState.done;
       if (_recognizedText.isEmpty) {
-        _errorMessage = 'No clear words were recognized. Try again or use written checking.';
+        _errorMessage =
+            'No clear words were recognized. Try again or use written checking.';
       } else {
         _errorMessage = '';
       }
@@ -313,6 +326,8 @@ class SpeechService extends ChangeNotifier {
     await _ensurePaths();
     final file = File(_modelPath!);
     if (await file.exists()) await file.delete();
+    final tokensFile = File(_tokensPath!);
+    if (await tokensFile.exists()) await tokensFile.delete();
     _modelInstalled = false;
     _recognizedText = '';
     _errorMessage = '';

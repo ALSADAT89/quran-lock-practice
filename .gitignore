@@ -6,12 +6,19 @@ build/
 coverage/
 .flutter-plugins
 .flutter-plugins-dependencies
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 *.iml
 .idea/
 .vscode/
 .DS_Store
 android/.gradle/
 android/local.properties
+# Local environment variables and release-signing secrets
+.env
+.env.*
+!.env.example
 android/key.properties
 *.jks
 *.keystore
+*.p12
+*.pfx

@@ -1,0 +1,12 @@
+node_modules
+npm-debug.log*
+*.log
+.env
+.env.*
+!.env.example
+service-account*.json
+*.pem
+*.key
+.git
+.gitignore
+.DS_Store

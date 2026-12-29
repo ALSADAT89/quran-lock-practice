@@ -1,8 +1,24 @@
+import java.util.Properties
+
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
+    // With android.builtInKotlin=false, Flutter applies the declared Kotlin Gradle Plugin.
     id "dev.flutter.flutter-gradle-plugin"
 }
+
+def signingPropertiesFile = rootProject.file("key.properties")
+def signingProperties = new Properties()
+if (signingPropertiesFile.exists()) {
+    signingPropertiesFile.withInputStream { stream -> signingProperties.load(stream) }
+}
+
+def releaseStorePath = signingProperties.getProperty("storeFile")
+def releaseStoreFile = releaseStorePath ? file(releaseStorePath) : null
+def releaseSigningConfigured = releaseStoreFile != null &&
+        releaseStoreFile.isFile() &&
+        signingProperties.getProperty("storePassword") &&
+        signingProperties.getProperty("keyAlias") &&
+        signingProperties.getProperty("keyPassword")
 
 android {
     namespace = "com.quranlock.app"
@@ -22,18 +38,50 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+    signingConfigs {
+        release {
+            if (releaseSigningConfigured) {
+                storeFile = releaseStoreFile
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // Release builds must be signed with an explicitly configured release key.
-            // Do not silently use the debug signing key.
+            // Never fall back to the debug key or produce a release package that
+            // could be mistaken for a signed client artifact.
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.release
+            }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
 flutter {
     source = "../.."
+}
+
+tasks.register("verifyReleaseSigning") {
+    doLast {
+        if (!releaseSigningConfigured) {
+            throw new GradleException(
+                "Release signing is not configured. Create android/key.properties and provide a protected upload keystore before building a client release."
+            )
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == "bundleRelease" || task.name == "assembleRelease") {
+        task.dependsOn("verifyReleaseSigning")
+    }
 }
